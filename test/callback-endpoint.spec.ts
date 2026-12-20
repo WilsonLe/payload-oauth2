@@ -182,6 +182,38 @@ describe("Callback endpoint unit flow", () => {
     );
   });
 
+  it("finds an existing user when the provider email has capital letters", async () => {
+    const existingUser = {
+      id: "existing-user-id",
+      email: "existing-user@example.com",
+      sub: "provider-user-123",
+    };
+    const context = createMockOAuthTestContext({ foundUsers: [existingUser] });
+    const req = createCallbackRequest(context);
+    const pluginOptions = basePluginOptions({
+      getUserInfo: jest.fn().mockResolvedValue({
+        email: " Existing-User@Example.com ",
+        sub: existingUser.sub,
+      }),
+    });
+
+    const response = (await getGetCallbackHandler(pluginOptions)(
+      req,
+    )) as Response;
+
+    expect(response.status).toBe(302);
+    expect(req.payload.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: "users",
+        where: { email: { equals: existingUser.email } },
+      }),
+    );
+    expect(req.payload.create).not.toHaveBeenCalled();
+    expect(req.payload.update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "existing-user-id" }),
+    );
+  });
+
   it("uses the provider subject as identity when email identity is disabled", async () => {
     const context = createMockOAuthTestContext({ foundUsers: [] });
     const req = createCallbackRequest(context);
