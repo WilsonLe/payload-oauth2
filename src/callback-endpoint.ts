@@ -87,11 +87,13 @@ export const createCallbackEndpoint = (
         if (typeof userInfo.email !== "string" || userInfo.email.length === 0) {
           throw new Error("Email not found in provider user info");
         }
-        // Use email as the unique identifier
+        // Use email as the unique identifier. Payload lowercases and trims
+        // the email of an auth collection on write, so the lookup has to do
+        // the same to find a user whose provider email has capital letters.
         existingUser = await req.payload.find({
           req,
           collection: authCollection,
-          where: { email: { equals: userInfo.email } },
+          where: { email: { equals: userInfo.email.toLowerCase().trim() } },
           showHiddenFields: true,
           limit: 1,
         });
